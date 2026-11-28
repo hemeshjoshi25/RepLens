@@ -1,0 +1,10 @@
+{
+  "name": "repolens",
+  "displayName": "RepoLens",
+  "description": "Connects to any GitHub, Azure DevOps, or local repo (code or agent) and builds a simple, progressive drill-down Knowledge Graph of architecture, workflows, file roles, and method relationships.",
+  "suggestedPrompts": [
+    "Analyze this local folder repo with RepoLens and build a Knowledge Graph",
+    "Connect RepoLens to https://github.com/owner/repo and explain how it works",
+    "Map the workflows and method relationships of my Azure DevOps repo"
+  ]
+}

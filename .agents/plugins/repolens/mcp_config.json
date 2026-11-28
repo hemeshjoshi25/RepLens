@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "repolens": {
+      "command": "python",
+      "args": [
+        "c:/Users/Lenovo/OneDrive/Desktop/AI projects/Knowledge Graph/.agents/plugins/repolens/mcp/repolens_mcp.py"
+      ]
+    }
+  }
+}

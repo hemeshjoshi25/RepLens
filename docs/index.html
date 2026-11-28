@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RepoLens — GitHub Pages UI</title>
+<style>
+  :root { --bg:#0b1020; --surface:#131a2e; --border:#2a365c; --text:#e6ecff; --muted:#9aa7cc; --accent:#6366f1; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f8fafc; --surface:#ffffff; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#4f46e5; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); display:flex; flex-direction:column; height:100vh; }
+  .bar { padding:12px 20px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input { padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:13px; }
+  button, label.btn { padding:8px 14px; border-radius:8px; border:none; background:var(--accent); color:#fff; font-weight:600; font-size:13px; cursor:pointer; }
+  button.sec, label.btn { background:transparent; border:1px solid var(--border); color:var(--text); }
+  .note { padding:8px 20px; background:var(--surface); border-bottom:1px solid var(--border); font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  code { background:var(--bg); padding:2px 6px; border-radius:4px; }
+  iframe { flex:1; width:100%; border:none; }
+</style>
+</head>
+<body>
+  <form class="bar" id="f">
+    <strong style="font-size:16px;">RepoLens</strong>
+    <input id="src" placeholder="GitHub URL, Azure DevOps URL, or local path" style="flex:2;min-width:220px;" required />
+    <input id="cli" placeholder="CLI (e.g. gemini -p, agy)" style="width:170px;" />
+    <input id="api" value="http://127.0.0.1:8000" placeholder="Local RepoLens API URL" style="width:185px;" />
+    <button type="submit" id="btn">Build Graph</button>
+    <button type="button" class="sec" onclick="useExample()">Example: pallets/flask</button>
+    <label class="btn">Load HTML<input type="file" accept=".html" hidden onchange="loadLocalHtml(this)" /></label>
+  </form>
+  <div class="note">
+    <span>GitHub Pages is static: run <code>python app.py</code> locally to execute your CLI, or copy: <code id="cmdOut">python cli.py &lt;repo&gt;</code></span>
+    <span id="st" style="margin-left:auto;">Ready</span>
+  </div>
+  <iframe id="frame" title="RepoLens Knowledge Graph"></iframe>
+<script>
+const srcEl = document.getElementById('src'), cliEl = document.getElementById('cli'), cmdOut = document.getElementById('cmdOut');
+function syncCmd() {
+  const s = srcEl.value.trim() || '<repo>', c = cliEl.value.trim();
+  cmdOut.textContent = `python cli.py "${s}"` + (c ? ` --cli "${c}"` : '');
+}
+srcEl.oninput = syncCmd; cliEl.oninput = syncCmd;
+
+function useExample() {
+  srcEl.value = 'https://github.com/pallets/flask';
+  syncCmd();
+  document.getElementById('f').requestSubmit();
+}
+function loadLocalHtml(input) {
+  const file = input.files[0];
+  if (!file) return;
+  file.text().then(html => {
+    document.getElementById('frame').srcdoc = html;
+    document.getElementById('st').textContent = `Loaded ${file.name}`;
+  });
+}
+document.getElementById('f').onsubmit = async (e) => {
+  e.preventDefault();
+  syncCmd();
+  const btn = document.getElementById('btn'), st = document.getElementById('st');
+  const api = document.getElementById('api').value.trim().replace(/\/$/, '');
+  btn.disabled = true; st.textContent = 'Running CLI via local RepoLens server...';
+  try {
+    const res = await fetch(`${api}/api/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: srcEl.value.trim(), cli: cliEl.value.trim() })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Analysis failed');
+    document.getElementById('frame').srcdoc = data.html;
+    st.textContent = `Done: ${data.stats.layers} layers, ${data.stats.workflows} workflows, ${data.stats.method_edges} edges`;
+  } catch (err) {
+    st.textContent = 'Local server unreachable — start `python app.py` or run the copied CLI command.';
+  } finally {
+    btn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
